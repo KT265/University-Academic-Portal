@@ -1,0 +1,270 @@
+PRAGMA foreign_keys = ON;
+
+-- 1. Phân quyền & Tài khoản
+CREATE TABLE QUYEN (
+  maQuyen TEXT PRIMARY KEY,
+  tenChucNang TEXT NOT NULL,
+  moTa TEXT
+);
+
+CREATE TABLE VAITRO (
+  maVaiTro TEXT PRIMARY KEY CHECK (maVaiTro IN ('SINH_VIEN','GIANG_VIEN','PHONG_DAO_TAO','PHONG_TAI_CHINH','QUAN_TRI_VIEN')),
+  tenVaiTro TEXT NOT NULL,
+  moTa TEXT
+);
+
+CREATE TABLE VAITRO_QUYEN (
+  maVaiTro TEXT NOT NULL,
+  maQuyen TEXT NOT NULL,
+  PRIMARY KEY (maVaiTro, maQuyen),
+  FOREIGN KEY (maVaiTro) REFERENCES VAITRO(maVaiTro),
+  FOREIGN KEY (maQuyen) REFERENCES QUYEN(maQuyen)
+);
+
+CREATE TABLE TAIKHOAN (
+  maTaiKhoan TEXT PRIMARY KEY,
+  tenDangNhap TEXT NOT NULL UNIQUE,
+  matKhauMaHoa TEXT NOT NULL,
+  trangThai TEXT NOT NULL CHECK (trangThai IN ('HoatDong','BiKhoa')),
+  maVaiTro TEXT NOT NULL,
+  FOREIGN KEY (maVaiTro) REFERENCES VAITRO(maVaiTro)
+);
+
+-- 2. Hệ thống & Thông báo
+CREATE TABLE NHATKYHETHONG (
+  maNhatKy INTEGER PRIMARY KEY AUTOINCREMENT,
+  maNguoiThucHien TEXT NULL,
+  tenDangNhap TEXT NULL,
+  thoiDiem DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  hanhDong TEXT NOT NULL,
+  doiTuong TEXT NOT NULL,
+  noiDung TEXT,
+  FOREIGN KEY (maNguoiThucHien) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+CREATE TABLE CAUHINHHETHONG (
+  maCauHinh TEXT PRIMARY KEY,
+  tenThamSo TEXT NOT NULL UNIQUE,
+  giaTri TEXT NOT NULL,
+  moTa TEXT,
+  ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Học kỳ & Hồ sơ
+CREATE TABLE HOCKY (
+  maHocKy TEXT PRIMARY KEY,
+  tenHocKy TEXT NOT NULL,
+  namHoc TEXT NOT NULL,
+  ngayBatDau DATE NOT NULL,
+  ngayKetThuc DATE NOT NULL
+);
+
+CREATE TABLE THOIHANHOCKY (
+  maHocKy TEXT NOT NULL,
+  loaiThoiHan TEXT NOT NULL CHECK (loaiThoiHan IN ('DangKyHocPhan','HuyDangKy','NhapDiem')),
+  batDau DATETIME NOT NULL,
+  ketThuc DATETIME NOT NULL,
+  maNguoiCapNhat TEXT NOT NULL,
+  ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (maHocKy, loaiThoiHan),
+  CHECK (batDau < ketThuc),
+  FOREIGN KEY (maHocKy) REFERENCES HOCKY(maHocKy),
+  FOREIGN KEY (maNguoiCapNhat) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+CREATE TABLE SINHVIEN (
+  maSinhVien TEXT PRIMARY KEY,
+  hoTen TEXT NOT NULL,
+  ngaySinh DATE,
+  gioiTinh TEXT,
+  email TEXT,
+  soDienThoai TEXT,
+  diaChi TEXT,
+  lopSinhHoat TEXT,
+  maTaiKhoan TEXT UNIQUE NULL,
+  FOREIGN KEY (maTaiKhoan) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+CREATE TABLE GIANGVIEN (
+  maGiangVien TEXT PRIMARY KEY,
+  hoTen TEXT NOT NULL,
+  ngaySinh DATE,
+  gioiTinh TEXT,
+  email TEXT,
+  soDienThoai TEXT,
+  hocVi TEXT,
+  boMon TEXT,
+  maTaiKhoan TEXT UNIQUE NULL,
+  FOREIGN KEY (maTaiKhoan) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+CREATE TABLE NHANVIEN (
+  maNhanVien TEXT PRIMARY KEY,
+  hoTen TEXT NOT NULL,
+  ngaySinh DATE,
+  gioiTinh TEXT,
+  email TEXT,
+  soDienThoai TEXT,
+  donViCongTac TEXT,
+  chucVu TEXT,
+  maTaiKhoan TEXT UNIQUE NULL,
+  FOREIGN KEY (maTaiKhoan) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+CREATE TABLE THONGBAO (
+  maThongBao TEXT PRIMARY KEY,
+  tieuDe TEXT NOT NULL,
+  noiDung TEXT NOT NULL,
+  linhVuc TEXT NOT NULL CHECK (linhVuc IN ('DaoTao','HocPhi','CaNhan')),
+  ngayDang DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  maNhanVienDang TEXT NOT NULL,
+  maTaiKhoanNhan TEXT NULL,
+  FOREIGN KEY (maNhanVienDang) REFERENCES NHANVIEN(maNhanVien),
+  FOREIGN KEY (maTaiKhoanNhan) REFERENCES TAIKHOAN(maTaiKhoan)
+);
+
+-- 4. Đào tạo & Lịch
+CREATE TABLE MONHOC (
+  maMonHoc TEXT PRIMARY KEY,
+  tenMonHoc TEXT NOT NULL,
+  moTa TEXT
+);
+
+CREATE TABLE MONTIENQUYET (
+  maMonHocSau TEXT NOT NULL,
+  maMonTienQuyet TEXT NOT NULL,
+  PRIMARY KEY (maMonHocSau, maMonTienQuyet),
+  CHECK (maMonHocSau != maMonTienQuyet),
+  FOREIGN KEY (maMonHocSau) REFERENCES MONHOC(maMonHoc),
+  FOREIGN KEY (maMonTienQuyet) REFERENCES MONHOC(maMonHoc)
+);
+
+CREATE TABLE HOCPHAN (
+  maHocPhan TEXT PRIMARY KEY,
+  maMonHoc TEXT NOT NULL,
+  maHocKy TEXT NOT NULL,
+  soTinChi INTEGER NOT NULL CHECK (soTinChi > 0),
+  trangThai TEXT NOT NULL,
+  FOREIGN KEY (maMonHoc) REFERENCES MONHOC(maMonHoc),
+  FOREIGN KEY (maHocKy) REFERENCES HOCKY(maHocKy)
+);
+
+CREATE TABLE LOPHOCPHAN (
+  maLopHocPhan TEXT PRIMARY KEY,
+  maHocPhan TEXT NOT NULL,
+  maGiangVien TEXT NULL,
+  siSoToiDa INTEGER NOT NULL,
+  siSoHienTai INTEGER NOT NULL DEFAULT 0,
+  trangThai TEXT NOT NULL,
+  CHECK (0 <= siSoHienTai AND siSoHienTai <= siSoToiDa),
+  FOREIGN KEY (maHocPhan) REFERENCES HOCPHAN(maHocPhan),
+  FOREIGN KEY (maGiangVien) REFERENCES GIANGVIEN(maGiangVien)
+);
+
+CREATE TABLE PHONGHOC (
+  maPhongHoc TEXT PRIMARY KEY,
+  tenPhong TEXT NOT NULL,
+  sucChua INTEGER NOT NULL,
+  tinhTrang TEXT NOT NULL
+);
+
+CREATE TABLE LICHHOC (
+  maLichHoc TEXT PRIMARY KEY,
+  maLopHocPhan TEXT NOT NULL,
+  maPhongHoc TEXT NOT NULL,
+  thu INTEGER NOT NULL,
+  tietBatDau INTEGER NOT NULL,
+  tietKetThuc INTEGER NOT NULL,
+  ngayBatDau DATE NOT NULL,
+  ngayKetThuc DATE NOT NULL,
+  FOREIGN KEY (maLopHocPhan) REFERENCES LOPHOCPHAN(maLopHocPhan),
+  FOREIGN KEY (maPhongHoc) REFERENCES PHONGHOC(maPhongHoc)
+);
+
+CREATE TABLE LICHTHI (
+  maLichThi TEXT PRIMARY KEY,
+  maHocPhan TEXT NOT NULL,
+  maPhongHoc TEXT NOT NULL,
+  ngayThi DATE NOT NULL,
+  gioBatDau TEXT NOT NULL,
+  thoiLuong INTEGER NOT NULL,
+  hinhThucThi TEXT NOT NULL,
+  daCongBo INTEGER NOT NULL DEFAULT 0 CHECK (daCongBo IN (0,1)),
+  FOREIGN KEY (maHocPhan) REFERENCES HOCPHAN(maHocPhan),
+  FOREIGN KEY (maPhongHoc) REFERENCES PHONGHOC(maPhongHoc)
+);
+
+CREATE TABLE PHANCONGCOITHI (
+  maPhanCong TEXT PRIMARY KEY,
+  maLichThi TEXT NOT NULL,
+  maGiangVien TEXT NOT NULL,
+  nhiemVu TEXT NOT NULL,
+  UNIQUE (maLichThi, maGiangVien),
+  FOREIGN KEY (maLichThi) REFERENCES LICHTHI(maLichThi),
+  FOREIGN KEY (maGiangVien) REFERENCES GIANGVIEN(maGiangVien)
+);
+
+-- 5. Đăng ký & Điểm
+CREATE TABLE DANGKY (
+  maDangKy TEXT PRIMARY KEY,
+  maSinhVien TEXT NOT NULL,
+  maLopHocPhan TEXT NOT NULL,
+  ngayDangKy DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  trangThai TEXT NOT NULL CHECK (trangThai IN ('ConHieuLuc','DaHuy')),
+  hinhThuc TEXT NOT NULL CHECK (hinhThuc IN ('TuDangKy','DangKyBoSung','EpCung')),
+  lyDoXuLy TEXT NULL,
+  maNhanVienXuLy TEXT NULL,
+  UNIQUE (maSinhVien, maLopHocPhan),
+  FOREIGN KEY (maSinhVien) REFERENCES SINHVIEN(maSinhVien),
+  FOREIGN KEY (maLopHocPhan) REFERENCES LOPHOCPHAN(maLopHocPhan),
+  FOREIGN KEY (maNhanVienXuLy) REFERENCES NHANVIEN(maNhanVien)
+);
+
+CREATE TABLE DIEM (
+  maDiem TEXT PRIMARY KEY,
+  maDangKy TEXT NOT NULL UNIQUE,
+  diemTongKet REAL,
+  ngayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (maDangKy) REFERENCES DANGKY(maDangKy)
+);
+
+CREATE TABLE DIEMTHANHPHAN (
+  maDiemThanhPhan TEXT PRIMARY KEY,
+  maDiem TEXT NOT NULL,
+  tenThanhPhan TEXT NOT NULL,
+  giaTri REAL NOT NULL CHECK (0.0 <= giaTri AND giaTri <= 10.0),
+  UNIQUE (maDiem, tenThanhPhan),
+  FOREIGN KEY (maDiem) REFERENCES DIEM(maDiem)
+);
+
+-- 6. Học phí & Thanh toán
+CREATE TABLE HOCPHI (
+  maHocPhi TEXT PRIMARY KEY,
+  tenHocPhi TEXT NOT NULL,
+  donGiaTinChi REAL NOT NULL,
+  ngayApDung DATE NOT NULL,
+  hanNop DATE NOT NULL
+);
+
+CREATE TABLE KHOANTHU (
+  maKhoanThu TEXT PRIMARY KEY,
+  maSinhVien TEXT NOT NULL,
+  maHocPhi TEXT NULL,
+  noiDung TEXT NOT NULL,
+  soTienPhaiThu REAL NOT NULL,
+  hanNop DATE NOT NULL,
+  trangThai TEXT NOT NULL CHECK (trangThai IN ('ChuaDong','ConNo','DaDong')),
+  FOREIGN KEY (maSinhVien) REFERENCES SINHVIEN(maSinhVien),
+  FOREIGN KEY (maHocPhi) REFERENCES HOCPHI(maHocPhi)
+);
+
+CREATE TABLE THANHTOAN (
+  maThanhToan TEXT PRIMARY KEY,
+  maKhoanThu TEXT NOT NULL UNIQUE,
+  maChungTu TEXT NOT NULL UNIQUE,
+  soTienNop REAL NOT NULL,
+  thoiDiem DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  maNhanVienCapNhat TEXT NOT NULL,
+  FOREIGN KEY (maKhoanThu) REFERENCES KHOANTHU(maKhoanThu),
+  FOREIGN KEY (maNhanVienCapNhat) REFERENCES NHANVIEN(maNhanVien)
+);
