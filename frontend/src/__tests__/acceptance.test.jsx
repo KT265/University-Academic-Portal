@@ -193,26 +193,44 @@ describe('UniPortal Phase 4 Black-Box Acceptance & Live Integration Suite', () =
       expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
     });
 
-    it('populates tenDangNhap and 123456 when clicking all 5 Quick-fill Demo buttons', () => {
+    it('renders standard login form with password toggle, no quick-fill demo buttons, and logs in via username/password', async () => {
       renderPortal('/login');
-
-      const expectedButtons = [
-        { label: 'Sinh viên', username: 'sv20230145' },
-        { label: 'Giảng viên', username: 'gv.hunglv' },
-        { label: 'Phòng Đào tạo', username: 'pdt.huongnt' },
-        { label: 'Phòng Tài chính', username: 'ptc.quanpm' },
-        { label: 'Quản trị viên', username: 'sys.khoipm' },
-      ];
 
       const userInput = screen.getByLabelText('Tên đăng nhập');
       const pwInput = screen.getByLabelText('Mật khẩu');
+      expect(userInput).toHaveAttribute('placeholder', 'Nhập mã sinh viên hoặc mã cán bộ');
+      expect(pwInput).toHaveAttribute('placeholder', 'Nhập mật khẩu');
+      expect(pwInput).toHaveAttribute('type', 'password');
 
-      for (const item of expectedButtons) {
-        const btn = screen.getByRole('button', { name: item.label });
-        fireEvent.click(btn);
-        expect(userInput).toHaveValue(item.username);
-        expect(pwInput).toHaveValue('123456');
+      // Show/hide password toggle
+      const showBtn = screen.getByRole('button', { name: 'Hiện mật khẩu' });
+      fireEvent.click(showBtn);
+      expect(pwInput).toHaveAttribute('type', 'text');
+      const hideBtn = screen.getByRole('button', { name: 'Ẩn mật khẩu' });
+      fireEvent.click(hideBtn);
+      expect(pwInput).toHaveAttribute('type', 'password');
+
+      // Absence of Quick-Fill Demo Accounts section & buttons
+      expect(screen.queryByText(/Điền nhanh tài khoản Demo/i)).toBeNull();
+      for (const label of [
+        'Sinh viên',
+        'Giảng viên',
+        'Phòng Đào tạo',
+        'Phòng Tài chính',
+        'Quản trị viên',
+      ]) {
+        expect(screen.queryByRole('button', { name: label })).toBeNull();
       }
+
+      // Standard username/password form submission
+      await submitLoginForm('sv20230145', '123456');
+      await waitFor(
+        () => {
+          expect(screen.getByTestId('test-location-pathname')).toHaveTextContent('/student/profile');
+        },
+        { timeout: 4000 }
+      );
+      expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeTruthy();
     });
 
     it.each([
@@ -295,8 +313,7 @@ describe('UniPortal Phase 4 Black-Box Acceptance & Live Integration Suite', () =
   describe('3. Shared Shell (AppLayout, Account Menu, ChangePasswordModal, NotificationsModal)', () => {
     it('renders student portal shell without 5-role switcher, and verifies Account Menu, ChangePasswordModal (restored to 123456), and NotificationsModal', async () => {
       renderPortal('/login');
-      fireEvent.click(screen.getByRole('button', { name: 'Sinh viên' }));
-      fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }));
+      await submitLoginForm('sv20230145', '123456');
 
       await waitFor(
         () => {
@@ -387,8 +404,7 @@ describe('UniPortal Phase 4 Black-Box Acceptance & Live Integration Suite', () =
 
     it('renders lecturer portal navigation in Left Sidebar for gv.hunglv', async () => {
       renderPortal('/login');
-      fireEvent.click(screen.getByRole('button', { name: 'Giảng viên' }));
-      fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }));
+      await submitLoginForm('gv.hunglv', '123456');
 
       await waitFor(() => {
         expect(screen.getByText('Tổng quan & Hồ sơ giảng viên')).toBeInTheDocument();

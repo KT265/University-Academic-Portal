@@ -12,14 +12,6 @@ import {
 import { useAuth } from '../context/authContext';
 import { getRoleHomePath } from '../utils/formatters';
 
-const DEMO_ACCOUNTS = [
-  { label: 'Sinh viên', username: 'sv20230145' },
-  { label: 'Giảng viên', username: 'gv.hunglv' },
-  { label: 'Phòng Đào tạo', username: 'pdt.huongnt' },
-  { label: 'Phòng Tài chính', username: 'ptc.quanpm' },
-  { label: 'Quản trị viên', username: 'sys.khoipm' },
-];
-
 export default function LoginPage() {
   const { token, user, maVaiTro, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
@@ -62,13 +54,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleDemoFill = (username) => {
-    setTenDangNhap(username);
-    setMatKhau('123456');
-    setErrorVisible(false);
-    setErrorDetail('');
   };
 
   return (
@@ -145,7 +130,7 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     value={matKhau}
                     onChange={(e) => setMatKhau(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Nhập mật khẩu"
                     className="w-full h-10 bg-[#EFF6FF]/60 border border-[#E2E8F0] text-[#0F172A] placeholder:text-[#64748B] text-sm rounded-lg pl-9 pr-10 focus:outline-none focus:bg-white focus:border-[#1E3A8A] focus:ring-1 focus:ring-[#1E3A8A] transition-colors"
                   />
                   <button
@@ -177,30 +162,6 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-
-            {/* Quick-Fill Demo Accounts */}
-            <div className="mt-6 pt-5 border-t border-[#E2E8F0]">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-2.5 text-center">
-                Điền nhanh tài khoản Demo
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.username}
-                    type="button"
-                    onClick={() => handleDemoFill(acc.username)}
-                    title={`${acc.label} (${acc.username} / 123456)`}
-                    className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:bg-[#EFF6FF] hover:text-[#1E3A8A] hover:border-[#BFDBFE] transition-colors cursor-pointer"
-                  >
-                    {acc.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-[#64748B] text-center mt-2">
-                Mật khẩu mặc định cho tài khoản Demo:{' '}
-                <code className="font-mono font-semibold text-[#334155]">123456</code>
-              </p>
-            </div>
           </div>
 
           <p className="text-xs text-[#64748B] text-center mt-6">
